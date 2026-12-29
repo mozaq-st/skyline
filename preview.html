@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opensky pill preview</title>
+<style>
+:root {
+  --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --text: #fff; --text-2: #a9adb5; --ice: #66d7ff; --ok: #4fe0b0; --warn: #ffc861;
+  --fill: #ffffff1f; --fill-hover: #ffffff33;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: #55706b; color: var(--text); font: 14px/1.45 var(--ui); overflow: hidden; }
+button, input { background: none; border: 0; color: inherit; font: inherit; padding: 0; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* The pretend desktop */
+#desk { background: linear-gradient(170deg, #b9c9b8 0%, #7e9c93 45%, #3d5a59 100%); inset: 0; position: fixed; }
+#app { background: #f4f5f4; color: #33403e; inset: 0 0 0 0; position: absolute; }
+#app .tabs { background: #dfe4e2; display: flex; gap: 4px; height: 40px; padding: 7px 8px 0; }
+#app .tabs span { border-radius: 8px 8px 0 0; flex: 0 1 220px; font-size: 12px; overflow: hidden; padding: 7px 12px; text-overflow: ellipsis; white-space: nowrap; }
+#app .tabs span:first-child { background: #f4f5f4; }
+#app .url { background: #e6eae8; border-radius: 16px; font-size: 13px; margin: 8px 16px; padding: 6px 14px; }
+
+/* The bar */
+#shape { height: 100%; inset: 0; pointer-events: none; position: fixed; width: 100%; z-index: 2; }
+#shape path { filter: drop-shadow(0 6px 14px #0005); }
+#pill { left: 50%; overflow: hidden; position: fixed; z-index: 3; }
+.view { left: 50%; opacity: 0; position: absolute; top: 0; transform: translateX(-50%) scale(.94); filter: blur(6px); transition: opacity .12s, filter .12s, transform .12s; visibility: hidden; }
+.view.on { filter: none; opacity: 1; transform: translateX(-50%); transition: opacity .26s .07s, filter .26s .07s, transform .34s .05s cubic-bezier(.2,.8,.2,1); visibility: visible; }
+.row { align-items: center; display: flex; gap: 10px; height: 100%; padding: 0 7px 0 13px; }
+.peak { flex: none; width: 17px; }
+.words { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rnd { background: var(--fill); border-radius: 50%; display: grid; flex: none; height: 28px; place-items: center; transition: background .2s, transform .2s; width: 28px; }
+.rnd:hover { background: var(--fill-hover); }
+.rnd:active, .btn:active { transform: scale(.94); }
+.rnd svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; width: 15px; }
+.rnd.stop { background: #fff; color: #111; }
+.rnd.stop svg { fill: currentColor; width: 12px; }
+#field { flex: 1; min-width: 0; outline: 0; }
+#field::placeholder { color: var(--text-2); opacity: 1; }
+canvas { flex: none; height: 24px; width: 52px; }
+.wide-wave { flex: 1; min-width: 0; }
+.spin { animation: turn .9s linear infinite; background: conic-gradient(#fff, transparent); border-radius: 50%; flex: none; height: 17px; mask: radial-gradient(farthest-side, transparent 72%, #000 75%); width: 17px; }
+@keyframes turn { to { transform: rotate(1turn); } }
+.tick { flex: none; width: 20px; }
+.tick path { fill: none; stroke: var(--ok); stroke-dasharray: 20; stroke-dashoffset: 20; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.6; }
+.on .tick path { animation: tick .35s .2s ease-out forwards; }
+@keyframes tick { to { stroke-dashoffset: 0; } }
+.sheet { padding: 16px 18px 18px; }
+.sheet .top { align-items: center; display: flex; gap: 10px; margin-bottom: 10px; }
+.sheet .top b { flex: 1; font-weight: 600; }
+.sheet p + p, .sheet p + ol { margin-top: 8px; }
+.sheet ol { padding-left: 20px; }
+.sheet .soft { color: #d5d8dd; }
+.btns { display: flex; gap: 8px; margin-top: 14px; }
+.btn { background: var(--fill); border-radius: 99px; flex: 1; font-weight: 600; min-height: 34px; padding: 0 14px; transition: background .2s, transform .2s; }
+.btn:hover { background: var(--fill-hover); }
+.btn.pri { background: #fff; color: #111; }
+.btn.pri:hover { background: #dfe3e8; }
+.btn.sm { flex: none; min-height: 28px; }
+/* Today's look keeps its blue microphone */
+.today .rnd.mic { background: linear-gradient(160deg, #66d7ff, #268bff 60%, #3844df); }
+
+/* Preview controls */
+#panel { background: #1c2322f2; border-radius: 14px; bottom: 24px; display: grid; gap: 14px; left: 50%; max-width: calc(100vw - 32px); padding: 16px 18px; position: fixed; transform: translateX(-50%); width: 620px; z-index: 5; }
+.line { align-items: center; display: flex; flex-wrap: wrap; gap: 6px; }
+.line > span { color: #aebbb8; flex: 0 0 74px; }
+.line button { background: #ffffff14; border-radius: 8px; min-height: 32px; padding: 0 12px; }
+.line button:hover { background: #ffffff26; }
+.line button[aria-pressed="true"] { background: #e8efec; color: #16201e; font-weight: 600; }
+@media (max-width: 560px) { .line > span { flex-basis: 100%; } #panel { bottom: 12px; gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { .view, .view.on, .rnd, .btn { transition: none; } .tick path { animation: none !important; stroke-dashoffset: 0; } }
+</style>
+</head>
+<body>
+<div id="desk"><div id="app" hidden>
+  <div class="tabs"><span>Inbox</span><span>Quarterly budget</span><span>Holiday ideas</span><span>Recipes</span><span>News</span></div>
+  <div class="url">example.com/inbox</div>
+</div></div>
+
+<svg id="shape" aria-hidden="true">
+  <defs><linearGradient id="navy" x2="0" y2="1"><stop stop-color="#22365f"/><stop offset="1" stop-color="#101c3a"/></linearGradient></defs>
+  <path id="outline"/>
+</svg>
+
+<main id="pill">
+  <div class="view" data-view="idle"><div class="row">
+    <svg class="peak" viewBox="14 22 100 78"><path fill="#fff" d="M18 87 65 29q4-5 7 1l37 57-38-24z"/></svg><span class="words"></span>
+    <button class="rnd mic" style="width:22px;height:22px" data-do="listen" aria-label="Start listening"><svg viewBox="0 0 24 24" style="width:13px"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  </div></div>
+  <div class="view" data-view="ask"><form class="row" id="form">
+    <svg class="peak" viewBox="14 22 100 78"><path fill="#fff" d="M18 87 65 29q4-5 7 1l37 57-38-24z"/></svg>
+    <input id="field" placeholder="Ask Opensky…" aria-label="Ask Opensky" autocomplete="off" spellcheck="false">
+    <button type="button" class="rnd mic" data-do="listen" aria-label="Start listening"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  </form></div>
+  <div class="view" data-view="listening"><div class="row">
+    <svg class="peak" viewBox="14 22 100 78"><path fill="#fff" d="M18 87 65 29q4-5 7 1l37 57-38-24z"/></svg><canvas class="wide-wave"></canvas>
+    <button class="rnd stop" data-do="stop" aria-label="Stop"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg></button>
+  </div></div>
+  <div class="view" data-view="heard"><div class="row">
+    <canvas></canvas><span class="words" id="said"></span>
+    <button class="rnd stop" data-do="stop" aria-label="Stop"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg></button>
+  </div></div>
+  <div class="view" data-view="working"><div class="row">
+    <i class="spin"></i><span class="words">Opening Spotify…</span>
+    <button class="rnd stop" data-do="stop" aria-label="Stop"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg></button>
+  </div></div>
+  <div class="view" data-view="done"><div class="row">
+    <svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="words">Spotify is open</span>
+  </div></div>
+  <div class="view" data-view="paused"><div class="row">
+    <span class="words">Paused. You moved the mouse</span><button class="btn pri sm" data-do="work">Carry on</button>
+  </div></div>
+  <div class="view" data-view="reply"><div class="sheet">
+    <div class="top"><b>To make that chart bigger</b><button class="rnd" data-do="stop" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="soft"><ol><li>Click the chart once to select it.</li><li>Drag a corner handle outward.</li><li>Hold <b>Shift</b> to keep its proportions.</li></ol><p>I can do it for you if you like.</p></div>
+  </div></div>
+  <div class="view" data-view="problem"><div class="sheet">
+    <div class="top" style="margin-bottom:6px"><b>Opensky can’t hear you</b></div>
+    <p class="soft">The microphone is turned off for desktop apps in Windows settings.</p>
+    <div class="btns"><button class="btn" data-do="stop">Not now</button><button class="btn pri" data-do="stop">Open settings</button></div>
+  </div></div>
+</main>
+
+<section id="panel" aria-label="Preview controls">
+  <div class="line" data-set="look"><span>Shape</span><button data-v="notch">Mac notch</button><button data-v="island">Floating pill</button><button data-v="today">Today’s bar</button></div>
+  <div class="line" data-set="feel"><span>Motion</span><button data-v="calm">Smooth</button><button data-v="bouncy">Springy</button></div>
+  <div class="line" data-set="back"><span>Behind it</span><button data-v="desk">Desktop</button><button data-v="app">Full-screen app</button></div>
+  <div class="line" data-set="state"><span>Show</span><button data-v="idle">Idle</button><button data-v="listening">Listening</button><button data-v="heard">Hearing you</button><button data-v="working">Working</button><button data-v="done">Done</button><button data-v="paused">Paused</button><button data-v="reply">Reply</button><button data-v="problem">Problem</button><button id="play">Play all</button></div>
+</section>
+
+<script>
+const $ = (s) => document.querySelector(s), all = (s) => [...document.querySelectorAll(s)];
+const pill = $("#pill"), outline = $("#outline"), field = $("#field");
+const views = Object.fromEntries(all(".view").map((v) => [v.dataset.view, v]));
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const opts = { look: "notch", feel: "bouncy", back: "desk", state: "idle" };
+
+// Width and height per state. "auto" measures the content.
+const sizes = { idle: [180, 32], ask: [300, 42], listening: [220, 40], heard: [350, 40], working: [250, 40], done: [190, 40], paused: [330, 42], reply: [352, "auto"], problem: [352, "auto"] };
+const todays = { ask: [240, 42], listening: [190, 42] };
+const springs = { calm: [300, 34], bouncy: [340, 23] };
+
+const now = { w: 180, h: 32 }, speed = { w: 0, h: 0 };
+let goal = { w: 180, h: 32 }, frame = 0, last = 0, tween = null, over = false, shown = "", timers = [];
+
+function draw() {
+  const { look } = opts, w = Math.max(40, now.w), h = Math.max(20, now.h), mid = innerWidth / 2;
+  const top = look === "notch" ? 0 : look === "island" ? 8 : 7;
+  const r = Math.min(h / 2, look === "today" ? 12 : look === "notch" ? 20 : 24);
+  const l = mid - w / 2, e = mid + w / 2, b = top + h;
+  if (look === "notch") {
+    const s = 9; // the small curves that join it to the screen edge
+    outline.setAttribute("d", `M${l - s} -1V0Q${l} 0 ${l} ${s}V${b - r}Q${l} ${b} ${l + r} ${b}H${e - r}Q${e} ${b} ${e} ${b - r}V${s}Q${e} 0 ${e + s} 0V-1Z`);
+  } else {
+    outline.setAttribute("d", `M${l + r} ${top}H${e - r}A${r} ${r} 0 0 1 ${e} ${top + r}V${b - r}A${r} ${r} 0 0 1 ${e - r} ${b}H${l + r}A${r} ${r} 0 0 1 ${l} ${b - r}V${top + r}A${r} ${r} 0 0 1 ${l + r} ${top}Z`);
+  }
+  outline.setAttribute("fill", look === "today" ? "url(#navy)" : "#000");
+  Object.assign(pill.style, { top: top + "px", width: w + "px", height: h + "px", marginLeft: -w / 2 + "px", borderRadius: look === "notch" ? `0 0 ${r}px ${r}px` : r + "px" });
+}
+function step(t) {
+  const dt = Math.min(0.032, (t - last) / 1000 || 0.016);
+  last = t;
+  let moving = false;
+  if (opts.look === "today") {
+    // The real bar eases its width over 400 ms and jumps to its new height.
+    const p = Math.min(1, (t - tween.at) / 400);
+    now.w = tween.from + (goal.w - tween.from) * (1 - (1 - p) ** 3);
+    now.h = goal.h; speed.w = speed.h = 0;
+    moving = p < 1;
+  } else {
+    const [k, c] = springs[opts.feel];
+    for (const a of ["w", "h"]) for (let i = 0; i < 4; i++) {
+      speed[a] += (k * (goal[a] - now[a]) - c * speed[a]) * dt / 4;
+      now[a] += speed[a] * dt / 4;
+    }
+    moving = ["w", "h"].some((a) => Math.abs(goal[a] - now[a]) > 0.1 || Math.abs(speed[a]) > 1);
+  }
+  if (!moving) Object.assign(now, goal);
+  draw();
+  frame = moving ? requestAnimationFrame(step) : 0;
+}
+function render() {
+  const today = opts.look === "today";
+  const ask = opts.state === "idle" && (today || over || field.value || document.activeElement === field);
+  const name = ask ? "ask" : opts.state, view = views[name];
+  let [w, h] = (today && todays[name]) || sizes[name];
+  if (today && h !== "auto") h = 42;
+  w = Math.min(w, innerWidth - 28); // a narrow preview pane
+  view.style.width = w + "px";
+  view.style.height = h === "auto" ? "auto" : h + "px";
+  if (h === "auto") h = view.offsetHeight;
+  if (name !== shown) { for (const [n, v] of Object.entries(views)) { v.classList.toggle("on", n === name); v.inert = n !== name; } shown = name; }
+  document.body.classList.toggle("today", today);
+  goal = { w, h };
+  tween = { at: performance.now(), from: now.w };
+  if (still.matches) { Object.assign(now, goal); draw(); }
+  else if (!frame) { last = performance.now(); frame = requestAnimationFrame(step); }
+  $("#app").hidden = opts.back !== "app";
+  for (const b of all("[data-set] [data-v]")) b.setAttribute("aria-pressed", opts[b.parentNode.dataset.set] === b.dataset.v);
+}
+function go(state) { opts.state = state; if (state !== "idle") field.blur(); if (state === "heard") type(); render(); }
+function clear() { timers.forEach(clearTimeout); timers = []; }
+const after = (ms, f) => timers.push(setTimeout(f, ms));
+function type() {
+  const words = "Open Spotify and play some jazz".split(" ");
+  $("#said").textContent = words[0];
+  words.forEach((_, i) => after(i * 190, () => { $("#said").textContent = words.slice(0, i + 1).join(" "); }));
+}
+function work(from = 0) { after(from, () => go("working")); after(from + 1900, () => go("done")); after(from + 3700, () => go("idle")); }
+function listen() { clear(); go("listening"); after(1700, () => go("heard")); work(3400); }
+
+pill.addEventListener("click", (e) => {
+  const act = e.target.closest("[data-do]")?.dataset.do;
+  if (act === "listen") listen();
+  else if (act === "stop") { clear(); go("idle"); }
+  else if (act === "work") { clear(); work(); }
+});
+pill.addEventListener("pointerenter", () => { over = true; if (opts.state === "idle") render(); });
+pill.addEventListener("pointerleave", () => { over = false; if (opts.state === "idle") render(); });
+field.addEventListener("blur", () => setTimeout(render));
+$("#form").addEventListener("submit", (e) => { e.preventDefault(); if (!field.value.trim()) return; field.value = ""; clear(); work(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { clear(); field.value = ""; field.blur(); go("idle"); } });
+$("#panel").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "play") { listen(); after(7900, () => go("paused")); after(10100, () => go("reply")); after(13600, () => go("problem")); after(16600, () => go("idle")); return; }
+  const set = b.parentNode.dataset.set;
+  if (set === "state") { clear(); return go(b.dataset.v); }
+  opts[set] = b.dataset.v;
+  render();
+});
+addEventListener("resize", () => { draw(); render(); });
+
+// Opensky's own voice shape: a mountain ridge.
+const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+const noise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i) * (1 - u) + hash(i + 1) * u; };
+function ridge(x, seed) { let v = 0, size = 0.56, rate = 1; for (let o = 0; o < 6; o++) { v += size * (1 - Math.abs(2 * noise(x * rate + seed + o * 17) - 1)); size *= 0.46; rate *= 2.07; } return v; }
+function wave(time) {
+  requestAnimationFrame(wave);
+  const canvas = views[shown]?.querySelector("canvas");
+  if (!canvas) return;
+  if (still.matches) time = 0;
+  const level = 0.25 + 0.6 * noise(time / 170) * noise(time / 700 + 9);
+  const ratio = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight, c = canvas.getContext("2d");
+  if (canvas.width !== Math.round(w * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); }
+  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  c.clearRect(0, 0, w, h);
+  for (const [color, alpha, pace, stretch] of [["#66d7ff", 0.45, 1.7, 1.12], ["#fff", 0.95, 1, 0.85]]) {
+    c.beginPath(); c.moveTo(0, h - 1.5);
+    for (let x = 0; x <= w; x += 2) c.lineTo(x, h - 1.5 - Math.sin(Math.PI * x / w) * (2 + ridge(x / w * 4.5 + time / (900 * pace), 5 + pace * 9) * (4 + level * 19) * h / 26) * stretch);
+    c.lineTo(w, h - 1.5); c.closePath(); c.globalAlpha = alpha; c.fillStyle = color; c.fill();
+  }
+}
+draw(); render(); requestAnimationFrame(wave);
+</script>
+</body>
+</html>
