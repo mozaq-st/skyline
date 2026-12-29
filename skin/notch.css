@@ -1,0 +1,104 @@
+/* Pill and notch skin. Loaded after Opensky's own styles; it changes looks only. */
+:root {
+  --color-surface-top: #000000;
+  --color-surface-bottom: #000000;
+  --color-surface-solid: #000000;
+  --color-text-2: #c4c7cdd9;
+  --color-text-3: #b4b8c0c0;
+  --color-well: #ffffff14;
+  --radius-pill: 999px;
+  --radius-control: 10px;
+}
+/* notch.js draws the black shape behind the bar and clips the bar to it. */
+#notch {
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+  width: 100%;
+  z-index: -1;
+}
+#bar.surface {
+  --command-height: 40px;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  transition: none;
+}
+#notch path {
+  fill: #000;
+  stroke: #ffffff2b;
+  transition:
+    fill 0.18s,
+    opacity 0.18s;
+}
+/* Out of the way: a thin line at the top edge while an app is behind it. */
+#bar > * {
+  transition: opacity 0.14s;
+}
+/* notch.js decides when the pointer has rested long enough. */
+#bar.tucked {
+  pointer-events: none;
+}
+#bar.tucked > * {
+  opacity: 0;
+}
+.attached path {
+  stroke: none;
+}
+.tucked-shape path {
+  fill: #9aa0a8 !important;
+}
+.gone path {
+  opacity: 0;
+}
+#bar.paged {
+  --command-height: 0px;
+}
+#bar.tiny {
+  --command-height: 32px;
+}
+#command {
+  padding: 0 7px 0 13px;
+}
+#command img {
+  -webkit-app-region: no-drag;
+  border-radius: 0;
+  content: url("notch-peak.svg");
+  height: 14px;
+  width: 18px;
+}
+#prompt {
+  transition: opacity 0.12s;
+}
+.tiny #prompt {
+  opacity: 0;
+}
+#command .rnd {
+  transition:
+    background 0.2s,
+    height 0.2s,
+    width 0.2s,
+    margin 0.2s,
+    opacity 0.2s;
+}
+.rnd.mic {
+  background: var(--color-fill);
+}
+.rnd.mic:hover {
+  background: var(--color-fill-hover);
+}
+#command .rnd {
+  height: 28px;
+}
+#command .rnd:not(#gear) {
+  width: 28px;
+}
+.tiny #command .rnd:not(#gear) {
+  height: 22px;
+  width: 22px;
+}
+.tiny #command .rnd svg {
+  width: 13px;
+}
