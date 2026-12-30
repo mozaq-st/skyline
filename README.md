@@ -1,4 +1,4 @@
-# Opensky Pill & Notch
+# Skyline — Opensky Pill & Notch
 
 A Mac-inspired look for [Opensky](https://github.com/saadkamal/opensky) on Windows. It replaces the blue bar at the top of your screen with a black **floating pill** or a **notch**, with springy animations and a shortcut for talking.
 
@@ -53,7 +53,7 @@ You need:
 
 Then:
 
-1. On this page, choose **Code → Download ZIP**, and unzip it somewhere you'll keep it.
+1. Download **`skyline.zip`** from the [latest release](https://github.com/mozaq-st/skyline/releases/latest) and unzip it somewhere you'll keep it. The install ZIP contains the skin, scripts, and interactive preview; demo images remain on this GitHub page.
 2. Double-click **`Apply pill.cmd`** or **`Apply notch.cmd`**.
 3. When it asks, right-click the Opensky icon in the system tray (near the clock) and choose **Quit**.
 4. Wait a few seconds. Opensky opens again with its new look.
@@ -118,7 +118,7 @@ It works by editing Opensky's `app.asar` file on your computer. Everything it ch
 | `preview.html` | A mock-up to try in your browser |
 | `skin/` | The look and the animations |
 | `patch.mjs`, `apply.mjs` | The installer |
-| `images/` | The animations and pictures on this page |
+| `images/` | Demo animations and screenshots (repository only; not included in the install ZIP) |
 
 ## Credits
 
